@@ -1,9 +1,12 @@
 #![no_std]
 #![no_main]
 
-use core::arch::asm;
+mod keyboard;
+mod ps2_claim;
+
 use core::panic::PanicInfo;
 use core::time::Duration;
+use keyboard::{KEY_A, KEY_D, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_S, KEY_UP, KEY_W, Ps2Kbd};
 use uefi::boot;
 // use uefi::char16;
 use uefi::prelude::*;
@@ -12,143 +15,7 @@ use uefi::proto::console::gop::ModeInfo;
 // use uefi::proto::console::text::ScanCode;
 // use uefi::proto::console::text::{Input, Key};
 
-static mut FRENDER: [u32; 1280 * 720] = [0; 1280 * 720]; // rewrite to use heap allo later if immplemented or use spin::Mutex
-
-fn keyboard_driver_ini() {
-    outb(0x64, 0xAD); // disable port 1
-    while (inb(0x64) & 1) != 0 {
-        let _ = inb(0x60); // draining the data from the output buffer
-    }
-
-    outb(0x64, 0x20);
-    while (inb(0x64) & 1) == 0 {
-        core::hint::spin_loop(); // fetching config
-    }
-
-    let mut config = inb(0x60); // storing config byte
-
-    config &= !(1 << 6); //disabling legacy scancode translation
-
-    outb(0x64, 0x60);
-    while (inb(0x64) & 2) != 0 {
-        core::hint::spin_loop();
-    }
-    outb(0x60, config); // writing back new config
-
-    outb(0x64, 0xAA); // send self test
-
-    while (inb(0x64) & 1) == 0 {
-        core::hint::spin_loop(); // wait until output buffer has data
-    }
-
-    let self_test_result = inb(0x60); // check if its succes with cheecking if self_search_result != 0x55, and if not handle err
-
-    while (inb(0x64) & 2) != 0 {
-        core::hint::spin_loop();
-    }
-    outb(0x60, 0xF3); //sends command to change typematic rate and delay 
-    while (inb(0x64) & 1) == 0 {
-        core::hint::spin_loop();
-    }
-    let _ack1 = inb(0x60);
-
-    while (inb(0x64) & 2) != 0 {
-        core::hint::spin_loop();
-    }
-    outb(0x60, 0x1F); // sets the delay to 1000ms and repeat rate to about 2hz
-    while (inb(0x64) & 1) == 0 {
-        core::hint::spin_loop();
-    }
-    let _ack2 = inb(0x60);
-
-    while (inb(0x64) & 2) != 0 {
-        core::hint::spin_loop();
-    }
-    outb(0x64, 0xAE); // enable port 1
-
-    while (inb(0x64) & 2) != 0 {
-        core::hint::spin_loop();
-    }
-    outb(0x60, 0xFF); // reset data port 0x60
-
-    while (inb(0x64) & 1) == 0 {
-        core::hint::spin_loop();
-    }
-    let ack = inb(0x60); // check if 0xFA then proceed
-}
-
-static mut PACKET_STATE: ParserState = ParserState::Normal; // tracks the state of the inputs (0xF0)
-
-static mut KEY_STATE: [bool; 255] = [false; 255]; // same case as FRENDER
-
-#[derive(Copy, Clone)]
-// defines the 4 states keys can be in.
-enum ParserState {
-    Normal,
-    SawE0,
-    SawF0,
-    SawE0ThenF0,
-}
-
-// queue that stores the outpput from port
-const RING_BUFFER_SIZE: usize = 256;
-static mut SCANCODE_QUEUE: [u8; RING_BUFFER_SIZE] = [0; RING_BUFFER_SIZE];
-static mut QUEUE_HEAD: usize = 0;
-static mut QUEUE_TAIL: usize = 0;
-
-// filling up the whole queue
-fn drain_keyboard_to_queue() {
-    unsafe {
-        while (inb(0x64) & 1) != 0 {
-            let scancode = inb(0x60);
-            let next_head = (QUEUE_HEAD + 1) % RING_BUFFER_SIZE;
-            if next_head != QUEUE_TAIL {
-                SCANCODE_QUEUE[QUEUE_HEAD] = scancode;
-                QUEUE_HEAD = next_head;
-            }
-        }
-    }
-}
-
-// take the special cases and key states and handles them while updating KEY_STATE
-fn process_keyboard_queue() {
-    unsafe {
-        while QUEUE_TAIL != QUEUE_HEAD {
-            let scancode = SCANCODE_QUEUE[QUEUE_TAIL];
-            QUEUE_TAIL = (QUEUE_TAIL + 1) % RING_BUFFER_SIZE;
-
-            match PACKET_STATE {
-                ParserState::Normal => {
-                    if scancode == 0xE0 {
-                        PACKET_STATE = ParserState::SawE0;
-                    } else if scancode == 0xF0 {
-                        PACKET_STATE = ParserState::SawF0;
-                    } else {
-                        if !KEY_STATE[scancode as usize] {
-                            KEY_STATE[scancode as usize] = true;
-                        }
-                    }
-                }
-                ParserState::SawE0 => {
-                    if scancode == 0xF0 {
-                        PACKET_STATE = ParserState::SawE0ThenF0;
-                    } else {
-                        PACKET_STATE = ParserState::Normal;
-                    }
-                }
-                ParserState::SawF0 => {
-                    KEY_STATE[scancode as usize] = false;
-                    PACKET_STATE = ParserState::Normal;
-                }
-                ParserState::SawE0ThenF0 => {
-                    PACKET_STATE = ParserState::Normal;
-                }
-            }
-        }
-    }
-}
-
-// WARNING idk why it DOESNT work 100% TODO fix in the near future. I fear this code
+static mut FRENDER: [u32; 1280 * 720] = [0; 1280 * 720]; // TODO rewrite to use heap allo later if implemented or use spin::Mutex
 
 fn render(fbf_pt: *mut u32) {
     unsafe {
@@ -186,20 +53,6 @@ unsafe fn draw_pixel(
     }
 }
 
-fn inb(port: u16) -> u8 {
-    let result: u8;
-    unsafe {
-        asm!("in al, dx", in("dx") port, out("al") result, options(nomem, nostack, preserves_flags));
-    }
-    result
-}
-
-fn outb(port: u16, value: u8) {
-    unsafe {
-        asm!("out dx, al", in("dx") port, in("al") value, options(nomem, nostack, preserves_flags));
-    }
-}
-
 pub struct Player {
     pub x: usize,
     pub y: usize,
@@ -208,32 +61,22 @@ pub struct Player {
 
 impl Player {
     pub const fn new(x: usize, y: usize) -> Self {
-        Self { x, y, speed: 2 }
+        Self { x, y, speed: 3 }
     }
 
-    pub fn player_update(&mut self) {
-        unsafe {
-            if KEY_STATE[0x1D] {
-                self.y = self.y.saturating_sub(self.speed); // move up if w pressed
-                // KEY_STATE[0x1D] = false;
-            }
-            if KEY_STATE[0x1C] {
-                self.x = self.x.saturating_sub(self.speed); // move left if a pressed
-                // KEY_STATE[0x1C] = false;
-            }
-            if KEY_STATE[0x1B] {
-                if self.y < 720 {
-                    self.y += self.speed; // move down if s pressed
-                // KEY_STATE[0x1B] = false;
-                } else {
-                }
-            }
-            if KEY_STATE[0x23] {
-                if self.x < 1280 {
-                    self.x += self.speed; // move right if d pressed
-                    // KEY_STATE[0x23] = false;
-                }
-            }
+    pub fn player_update(&mut self, keyboard: &Ps2Kbd) {
+        // Movement reads held state; make/break handling stays in the driver.
+        if keyboard.is_pressed(KEY_W) || keyboard.is_pressed(KEY_UP) {
+            self.y = self.y.saturating_sub(self.speed);
+        }
+        if keyboard.is_pressed(KEY_A) || keyboard.is_pressed(KEY_LEFT) {
+            self.x = self.x.saturating_sub(self.speed);
+        }
+        if (keyboard.is_pressed(KEY_S) || keyboard.is_pressed(KEY_DOWN)) && self.y < 720 {
+            self.y += self.speed;
+        }
+        if (keyboard.is_pressed(KEY_D) || keyboard.is_pressed(KEY_RIGHT)) && self.x < 1280 {
+            self.x += self.speed;
         }
     }
 }
@@ -373,13 +216,30 @@ fn main() -> Status {
     let fbf_pt = frame_buffer.as_mut_ptr() as *mut u32;
     let frender_pt = unsafe { core::ptr::addr_of_mut!(FRENDER[0]) };
 
-    keyboard_driver_ini();
+    // Keep this claim alive for the whole loop. Otherwise OVMF's timer can
+    // consume bytes from port 0x60 before our poll sees them.
+    let _ps2_claim = match ps2_claim::Ps2Claim::acquire() {
+        Ok(claim) => claim,
+        Err(error) => {
+            uefi::println!("Could not claim firmware PS/2 handle: {:?}", error);
+            return error.status();
+        }
+    };
+
+    // The firmware keyboard driver is now detached, and we install no IRQ1 handler.
+    let mut keyboard = match unsafe { Ps2Kbd::init() } {
+        Ok(keyboard) => keyboard,
+        Err(error) => {
+            uefi::println!("PS/2 keyboard initialization failed: {:?}", error);
+            return Status::DEVICE_ERROR;
+        }
+    };
 
     let mut player = Player::new(640, 360);
 
     loop {
-        drain_keyboard_to_queue();
-        process_keyboard_queue();
+        // Poll once per frame. Prefixes and held keys survive between frames.
+        keyboard.poll();
 
         reset_canvas(frender_pt, (0, 0, 0));
 
@@ -387,7 +247,7 @@ fn main() -> Status {
 
         render(fbf_pt);
 
-        player.player_update();
+        player.player_update(&keyboard);
 
         //     while let Ok(Some(key)) = txt_in.read_key() {
         //         match key {
@@ -409,7 +269,7 @@ fn main() -> Status {
         //         }
         //     }
 
-        // uefi::boot::stall(Duration::from_micros(16_666));
+        uefi::boot::stall(Duration::from_micros(16_666));
     }
 }
 
