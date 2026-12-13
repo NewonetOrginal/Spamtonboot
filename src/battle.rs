@@ -1,7 +1,3 @@
-//! To include this module, add `mod battle;` in `main.rs`.
-//! `#![no_std]` and `#![no_main]` apply to the whole crate. The UEFI entry
-//! point and panic handler already live in `main.rs`; don't duplicate them.
-//! Use `core` for standard types and functions as needed.
 use crate::keyboard::{KEY_A, KEY_D, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_S, KEY_UP, KEY_W, Ps2Kbd};
 // use core;
 
