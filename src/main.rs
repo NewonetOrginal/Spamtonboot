@@ -5,16 +5,14 @@ mod battle;
 mod keyboard;
 mod ps2_claim;
 
+use battle::Player;
 use core::panic::PanicInfo;
 use core::time::Duration;
 use keyboard::{KEY_A, KEY_D, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_S, KEY_UP, KEY_W, Ps2Kbd};
 use uefi::boot;
-// use uefi::char16;
 use uefi::prelude::*;
 use uefi::proto::console::gop::GraphicsOutput;
 use uefi::proto::console::gop::ModeInfo;
-// use uefi::proto::console::text::ScanCode;
-// use uefi::proto::console::text::{Input, Key};
 
 static mut FRENDER: [u32; 640 * 480] = [0; 640 * 480]; // TODO rewrite to use heap allo later if implemented or use spin::Mutex
 
@@ -53,34 +51,6 @@ unsafe fn draw_pixel(
         frame_pt.add(offset).write_volatile(color);
     }
 }
-
-// pub struct Player {
-//     pub x: usize,
-//     pub y: usize,
-//     pub speed: usize,
-// }
-
-// impl Player {
-//     pub const fn new(x: usize, y: usize) -> Self {
-//         Self { x, y, speed: 3 }
-//     }
-
-//     pub fn player_update(&mut self, keyboard: &Ps2Kbd) {
-//         // Movement reads held state; make/break handling stays in the driver.
-//         if keyboard.is_pressed(KEY_W) || keyboard.is_pressed(KEY_UP) {
-//             self.y = self.y.saturating_sub(self.speed);
-//         }
-//         if keyboard.is_pressed(KEY_A) || keyboard.is_pressed(KEY_LEFT) {
-//             self.x = self.x.saturating_sub(self.speed);
-//         }
-//         if (keyboard.is_pressed(KEY_S) || keyboard.is_pressed(KEY_DOWN)) && self.y < 480 {
-//             self.y += self.speed;
-//         }
-//         if (keyboard.is_pressed(KEY_D) || keyboard.is_pressed(KEY_RIGHT)) && self.x < 640 {
-//             self.x += self.speed;
-//         }
-//     }
-// }
 
 fn draw_line(
     mut x0: isize,
@@ -237,13 +207,17 @@ fn main() -> Status {
         }
     };
 
-    // let mut player = Player::new(320, 240);
+    let mut player = Player::new(320, 240);
 
     loop {
         // Poll once per frame. Prefixes and held keys survive between frames.
         keyboard.poll();
 
+        player.player_update(&keyboard);
+
         reset_canvas(frender_pt, (0, 0, 0));
+
+        draw_soul(frender_pt, &mode_info, player.x, player.y, (0, 255, 255));
 
         // draw the arena bounds
         draw_line(248, 138, 392, 138, (255, 255, 255), frender_pt, &mode_info);
@@ -254,8 +228,6 @@ fn main() -> Status {
         // draw_soul(frender_pt, &mode_info, player.x, player.y, (0, 0, 255));
 
         render(fbf_pt);
-
-        // player.player_update(&keyboard);
 
         //     while let Ok(Some(key)) = txt_in.read_key() {
         //         match key {

@@ -5,7 +5,7 @@
 use crate::keyboard::{KEY_A, KEY_D, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_S, KEY_UP, KEY_W, Ps2Kbd};
 // use core;
 
-struct Player {
+pub struct Player {
     pub x: usize,
     pub y: usize,
     pub speed: usize,
@@ -45,7 +45,7 @@ const ARENA: Rect = Rect {
 };
 
 impl Player {
-    const fn new(x: usize, y: usize) -> Self {
+    pub const fn new(x: usize, y: usize) -> Self {
         Self {
             x,
             y,
@@ -61,12 +61,12 @@ impl Player {
         Rect {
             left: x - self.hitbox_left,
             right: x + self.hitbox_right,
-            bottom: x - self.hitbox_bottom,
-            top: x + self.hitbox_top,
+            bottom: y - self.hitbox_bottom,
+            top: y + self.hitbox_top,
         }
     }
 
-    fn player_update(&mut self, keyboard: &Ps2Kbd) {
+    pub fn player_update(&mut self, keyboard: &Ps2Kbd) {
         if keyboard.is_pressed(KEY_D) || keyboard.is_pressed(KEY_RIGHT) {
             let next_x = self.x + self.speed;
             let candidate = self.hitbox_at(next_x, self.y);
