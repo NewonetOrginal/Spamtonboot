@@ -50,10 +50,10 @@ impl Player {
             x,
             y,
             speed: 3,
-            hitbox_left: 7,
-            hitbox_right: 7,
-            hitbox_bottom: 7,
-            hitbox_top: 7,
+            hitbox_left: 5,
+            hitbox_right: 5,
+            hitbox_bottom: 5,
+            hitbox_top: 5,
         }
     }
 
