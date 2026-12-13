@@ -1,4 +1,5 @@
-//! Take the PS/2 keyboard away from the UEFI console while we poll it directly.
+// QEMU already has its own ps/2 driver that was conflicting and making the program miss the release codes
+// this program aims to take full ownership over port 0x60 by disabling the built-in driver
 
 use uefi::boot::{self, OpenProtocolAttributes, OpenProtocolParams, ScopedProtocol, SearchType};
 use uefi::proto::device_path::{DevicePath, DevicePathNodeEnum};

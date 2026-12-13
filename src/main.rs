@@ -1,6 +1,7 @@
 #![no_std]
 #![no_main]
 
+mod battle;
 mod keyboard;
 mod ps2_claim;
 
@@ -15,18 +16,18 @@ use uefi::proto::console::gop::ModeInfo;
 // use uefi::proto::console::text::ScanCode;
 // use uefi::proto::console::text::{Input, Key};
 
-static mut FRENDER: [u32; 1280 * 720] = [0; 1280 * 720]; // TODO rewrite to use heap allo later if implemented or use spin::Mutex
+static mut FRENDER: [u32; 640 * 480] = [0; 640 * 480]; // TODO rewrite to use heap allo later if implemented or use spin::Mutex
 
 fn render(fbf_pt: *mut u32) {
     unsafe {
-        core::ptr::copy_nonoverlapping(core::ptr::addr_of!(FRENDER[0]), fbf_pt, 1280 * 720);
+        core::ptr::copy_nonoverlapping(core::ptr::addr_of!(FRENDER[0]), fbf_pt, 640 * 480);
     }
 }
 
 fn reset_canvas(frame_pt: *mut u32, bgr: (u8, u8, u8)) {
     let color = u32::from_ne_bytes([bgr.0, bgr.1, bgr.2, 0]);
     unsafe {
-        let screen_slice = core::slice::from_raw_parts_mut(frame_pt, 1280 * 720);
+        let screen_slice = core::slice::from_raw_parts_mut(frame_pt, 640 * 480);
         screen_slice.fill(color);
     }
 }
@@ -53,69 +54,69 @@ unsafe fn draw_pixel(
     }
 }
 
-pub struct Player {
-    pub x: usize,
-    pub y: usize,
-    pub speed: usize,
-}
+// pub struct Player {
+//     pub x: usize,
+//     pub y: usize,
+//     pub speed: usize,
+// }
 
-impl Player {
-    pub const fn new(x: usize, y: usize) -> Self {
-        Self { x, y, speed: 3 }
-    }
+// impl Player {
+//     pub const fn new(x: usize, y: usize) -> Self {
+//         Self { x, y, speed: 3 }
+//     }
 
-    pub fn player_update(&mut self, keyboard: &Ps2Kbd) {
-        // Movement reads held state; make/break handling stays in the driver.
-        if keyboard.is_pressed(KEY_W) || keyboard.is_pressed(KEY_UP) {
-            self.y = self.y.saturating_sub(self.speed);
-        }
-        if keyboard.is_pressed(KEY_A) || keyboard.is_pressed(KEY_LEFT) {
-            self.x = self.x.saturating_sub(self.speed);
-        }
-        if (keyboard.is_pressed(KEY_S) || keyboard.is_pressed(KEY_DOWN)) && self.y < 720 {
-            self.y += self.speed;
-        }
-        if (keyboard.is_pressed(KEY_D) || keyboard.is_pressed(KEY_RIGHT)) && self.x < 1280 {
-            self.x += self.speed;
-        }
-    }
-}
-
-// fn draw_line(
-//     mut x0: isize,
-//     mut y0: isize,
-//     x1: isize,
-//     y1: isize,
-//     bgr: (u8, u8, u8),
-//     frame_pt: *mut u32,
-//     mode_info: &ModeInfo,
-// ) {
-//     let dx = (x0 - x1).abs();
-//     let dy = (y0 - y1).abs();
-
-//     let sx = if x0 < x1 { 1 } else { -1 };
-//     let sy = if y0 < y1 { 1 } else { -1 };
-
-//     let mut err = dx - dy;
-
-//     loop {
-//         unsafe {
-//             draw_pixel(frame_pt, mode_info, x0 as usize, y0 as usize, bgr);
+//     pub fn player_update(&mut self, keyboard: &Ps2Kbd) {
+//         // Movement reads held state; make/break handling stays in the driver.
+//         if keyboard.is_pressed(KEY_W) || keyboard.is_pressed(KEY_UP) {
+//             self.y = self.y.saturating_sub(self.speed);
 //         }
-//         if x0 == x1 && y0 == y1 {
-//             break;
+//         if keyboard.is_pressed(KEY_A) || keyboard.is_pressed(KEY_LEFT) {
+//             self.x = self.x.saturating_sub(self.speed);
 //         }
-//         let e2 = 2 * err;
-//         if e2 > -dy {
-//             err -= dy;
-//             x0 += sx;
+//         if (keyboard.is_pressed(KEY_S) || keyboard.is_pressed(KEY_DOWN)) && self.y < 480 {
+//             self.y += self.speed;
 //         }
-//         if e2 < dx {
-//             err += dx;
-//             y0 += sy;
+//         if (keyboard.is_pressed(KEY_D) || keyboard.is_pressed(KEY_RIGHT)) && self.x < 640 {
+//             self.x += self.speed;
 //         }
 //     }
 // }
+
+fn draw_line(
+    mut x0: isize,
+    mut y0: isize,
+    x1: isize,
+    y1: isize,
+    bgr: (u8, u8, u8),
+    frame_pt: *mut u32,
+    mode_info: &ModeInfo,
+) {
+    let dx = (x0 - x1).abs();
+    let dy = (y0 - y1).abs();
+
+    let sx = if x0 < x1 { 1 } else { -1 };
+    let sy = if y0 < y1 { 1 } else { -1 };
+
+    let mut err = dx - dy;
+
+    loop {
+        unsafe {
+            draw_pixel(frame_pt, mode_info, x0 as usize, y0 as usize, bgr);
+        }
+        if x0 == x1 && y0 == y1 {
+            break;
+        }
+        let e2 = 2 * err;
+        if e2 > -dy {
+            err -= dy;
+            x0 += sx;
+        }
+        if e2 < dx {
+            err += dx;
+            y0 += sy;
+        }
+    }
+}
 
 // fn draw_rectangle(
 //     x1: isize,
@@ -144,6 +145,7 @@ impl Player {
 //         }
 //     }
 // }
+
 fn draw_soul(
     frame_pt: *mut u32,
     mode_info: &ModeInfo,
@@ -170,7 +172,7 @@ fn draw_soul(
         (0, 2),
     ];
 
-    let scale = 5isize;
+    let scale = 3isize;
 
     for &(ox, oy) in &heart_offsets {
         let basex = centerx as isize + (ox * scale);
@@ -204,7 +206,7 @@ fn main() -> Status {
 
     let mut target_mode = None;
     for mode in gop.modes() {
-        if mode.info().resolution() == (1280, 720) {
+        if mode.info().resolution() == (640, 480) {
             target_mode = Some(mode);
             break;
         }
@@ -235,7 +237,7 @@ fn main() -> Status {
         }
     };
 
-    let mut player = Player::new(640, 360);
+    // let mut player = Player::new(320, 240);
 
     loop {
         // Poll once per frame. Prefixes and held keys survive between frames.
@@ -243,11 +245,17 @@ fn main() -> Status {
 
         reset_canvas(frender_pt, (0, 0, 0));
 
-        draw_soul(frender_pt, &mode_info, player.x, player.y, (0, 0, 255));
+        // draw the arena bounds
+        draw_line(248, 138, 392, 138, (255, 255, 255), frender_pt, &mode_info);
+        draw_line(248, 138, 248, 282, (255, 255, 255), frender_pt, &mode_info);
+        draw_line(392, 282, 248, 282, (255, 255, 255), frender_pt, &mode_info);
+        draw_line(392, 282, 392, 138, (255, 255, 255), frender_pt, &mode_info);
+
+        // draw_soul(frender_pt, &mode_info, player.x, player.y, (0, 0, 255));
 
         render(fbf_pt);
 
-        player.player_update(&keyboard);
+        // player.player_update(&keyboard);
 
         //     while let Ok(Some(key)) = txt_in.read_key() {
         //         match key {
