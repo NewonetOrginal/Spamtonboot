@@ -75,14 +75,29 @@ impl Player {
                 self.x = next_x;
             }
         }
-        // if keyboard.is_pressed(KEY_A) || keyboard.is_pressed(KEY_LEFT) {
-        //     self.x = self.x.saturating_sub(self.speed);
-        // }
-        // if (keyboard.is_pressed(KEY_S) || keyboard.is_pressed(KEY_DOWN)) && self.y < 480 {
-        //     self.y += self.speed;
-        // }
-        // if (keyboard.is_pressed(KEY_D) || keyboard.is_pressed(KEY_RIGHT)) && self.x < 640 {
-        //     self.x += self.speed;
-        // }
+        if keyboard.is_pressed(KEY_A) || keyboard.is_pressed(KEY_LEFT) {
+            let next_x = self.x - self.speed;
+            let candidate = self.hitbox_at(next_x, self.y);
+
+            if ARENA.contains(&candidate) {
+                self.x = next_x;
+            }
+        }
+        if keyboard.is_pressed(KEY_W) || keyboard.is_pressed(KEY_UP) {
+            let next_y = self.y + self.speed;
+            let candidate = self.hitbox_at(self.x, next_y);
+
+            if ARENA.contains(&candidate) {
+                self.y = next_y;
+            }
+        }
+        if keyboard.is_pressed(KEY_D) || keyboard.is_pressed(KEY_UP) {
+            let next_y = self.y - self.speed;
+            let candidate = self.hitbox_at(self.x, next_y);
+
+            if ARENA.contains(&candidate) {
+                self.y = next_y;
+            }
+        }
     }
 }
