@@ -61,8 +61,8 @@ impl Player {
         Rect {
             left: x - self.hitbox_left,
             right: x + self.hitbox_right,
-            bottom: y - self.hitbox_bottom,
-            top: y + self.hitbox_top,
+            bottom: y + self.hitbox_bottom,
+            top: y - self.hitbox_top,
         }
     }
 
