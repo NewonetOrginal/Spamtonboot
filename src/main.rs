@@ -217,7 +217,43 @@ fn main() -> Status {
 
         reset_canvas(frender_pt, (0, 0, 0));
 
-        draw_soul(frender_pt, &mode_info, player.x, player.y, (0, 255, 255));
+        // draw_soul(frender_pt, &mode_info, player.x, player.y, (0, 255, 255));
+        draw_line(
+            (player.x - player.hitbox_left) as isize,
+            (player.y - player.hitbox_top) as isize,
+            (player.x + player.hitbox_right) as isize,
+            (player.y - player.hitbox_top) as isize,
+            (0, 0, 255),
+            frender_pt,
+            &mode_info,
+        );
+        draw_line(
+            (player.x - player.hitbox_left) as isize,
+            (player.y + player.hitbox_bottom) as isize,
+            (player.x + player.hitbox_right) as isize,
+            (player.y + player.hitbox_bottom) as isize,
+            (0, 0, 255),
+            frender_pt,
+            &mode_info,
+        );
+        draw_line(
+            (player.x + player.hitbox_left) as isize,
+            (player.y + player.hitbox_top) as isize,
+            (player.x + player.hitbox_right) as isize,
+            (player.y + player.hitbox_top) as isize,
+            (0, 0, 255),
+            frender_pt,
+            &mode_info,
+        );
+        draw_line(
+            (player.x + player.hitbox_left) as isize,
+            (player.y + player.hitbox_top) as isize,
+            (player.x + player.hitbox_right) as isize,
+            (player.y + player.hitbox_top) as isize,
+            (0, 0, 255),
+            frender_pt,
+            &mode_info,
+        );
 
         // draw the arena bounds
         draw_line(248, 138, 392, 138, (255, 255, 255), frender_pt, &mode_info);
