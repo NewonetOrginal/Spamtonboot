@@ -91,7 +91,7 @@ impl Player {
                 self.y = next_y;
             }
         }
-        if keyboard.is_pressed(KEY_D) || keyboard.is_pressed(KEY_UP) {
+        if keyboard.is_pressed(KEY_S) || keyboard.is_pressed(KEY_DOWN) {
             let next_y = self.y - self.speed;
             let candidate = self.hitbox_at(self.x, next_y);
 
