@@ -332,6 +332,9 @@ fn main() -> Status {
         //             Key::Special(_) => {}
         //         }
         //     }
+        if hp == 0 {
+            return Status::SUCCESS;
+        };
 
         uefi::boot::stall(Duration::from_micros(16_666));
     }
