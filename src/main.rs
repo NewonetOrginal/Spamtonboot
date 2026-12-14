@@ -219,10 +219,12 @@ fn main() -> Status {
 
         let touching = player.overlaps(&TARGET);
         let target_color = if touching {
-            (0, 0, 255) // Red in your BGR format
+            (0, 0, 255) // in BGR format
         } else {
             (255, 255, 255) // White
         };
+
+        reset_canvas(frender_pt, (0, 0, 0));
 
         draw_rectangle(
             target.left,
@@ -233,8 +235,6 @@ fn main() -> Status {
             &mode_info,
             target_color,
         );
-
-        reset_canvas(frender_pt, (0, 0, 0));
 
         draw_soul(frender_pt, &mode_info, player.x, player.y, (0, 255, 0));
 
