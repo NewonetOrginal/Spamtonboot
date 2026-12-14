@@ -218,7 +218,7 @@ fn main() -> Status {
         player.player_update(&keyboard);
 
         let touching = player.overlaps(&TARGET);
-        let target_color = if touching {
+        let soul_color = if touching {
             (0, 0, 255) // in BGR format
         } else {
             (255, 255, 255) // White
@@ -233,10 +233,10 @@ fn main() -> Status {
             target.bottom,
             frender_pt,
             &mode_info,
-            target_color,
+            (29, 86, 255),
         );
 
-        draw_soul(frender_pt, &mode_info, player.x, player.y, (0, 255, 0));
+        draw_soul(frender_pt, &mode_info, player.x, player.y, soul_color);
 
         draw_line(
             player.x - player.hitbox_left,
