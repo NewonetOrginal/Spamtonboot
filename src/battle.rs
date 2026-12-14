@@ -2,20 +2,20 @@ use crate::keyboard::{KEY_A, KEY_D, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_S, KEY_UP
 // use core;
 
 pub struct Player {
-    pub x: usize,
-    pub y: usize,
-    pub speed: usize,
-    pub hitbox_left: usize,
-    pub hitbox_right: usize,
-    pub hitbox_bottom: usize,
-    pub hitbox_top: usize,
+    pub x: isize,
+    pub y: isize,
+    pub speed: isize,
+    pub hitbox_left: isize,
+    pub hitbox_right: isize,
+    pub hitbox_bottom: isize,
+    pub hitbox_top: isize,
 }
 
-struct Rect {
-    left: usize,
-    right: usize,
-    bottom: usize,
-    top: usize,
+pub struct Rect {
+    pub left: isize,
+    pub right: isize,
+    pub bottom: isize,
+    pub top: isize,
 }
 
 impl Rect {
@@ -40,8 +40,15 @@ const ARENA: Rect = Rect {
     top: 138,
 };
 
+pub const TARGET: Rect = Rect {
+    left: 345,
+    right: 365,
+    top: 230,
+    bottom: 250,
+};
+
 impl Player {
-    pub const fn new(x: usize, y: usize) -> Self {
+    pub const fn new(x: isize, y: isize) -> Self {
         Self {
             x,
             y,
@@ -53,13 +60,17 @@ impl Player {
         }
     }
 
-    fn hitbox_at(&self, x: usize, y: usize) -> Rect {
+    fn hitbox_at(&self, x: isize, y: isize) -> Rect {
         Rect {
             left: x - self.hitbox_left,
             right: x + self.hitbox_right,
             bottom: y + self.hitbox_bottom,
             top: y - self.hitbox_top,
         }
+    }
+
+    pub fn overlaps(&self, target: &Rect) -> bool {
+        self.hitbox_at(self.x, self.y).overlaps(target)
     }
 
     pub fn player_update(&mut self, keyboard: &Ps2Kbd) {

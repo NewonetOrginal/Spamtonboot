@@ -5,7 +5,7 @@ mod battle;
 mod keyboard;
 mod ps2_claim;
 
-use battle::Player;
+use battle::{Player, TARGET};
 use core::panic::PanicInfo;
 use core::time::Duration;
 use keyboard::{KEY_A, KEY_D, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_S, KEY_UP, KEY_W, Ps2Kbd};
@@ -88,39 +88,39 @@ fn draw_line(
     }
 }
 
-// fn draw_rectangle(
-//     x1: isize,
-//     y1: isize,
-//     x2: isize,
-//     y2: isize,
-//     frame_pt: *mut u32,
-//     mode_info: &ModeInfo,
-//     bgr: (u8, u8, u8),
-// ) {
-//     if x1 == x2 && y1 == y2 {
-//         unsafe {
-//             draw_pixel(frame_pt, mode_info, x1 as usize, y1 as usize, bgr);
-//         }
-//     } else {
-//         let xsize = (x1 - x2).abs();
-//         let ysize = (y1 - y2).abs();
-//         let startx = if x1 < x2 { x1 } else { x2 };
-//         let starty = if y1 < y2 { y1 } else { y2 };
-//         for x in startx..(startx + xsize) {
-//             for y in starty..(starty + ysize) {
-//                 unsafe {
-//                     draw_pixel(frame_pt, mode_info, x as usize, y as usize, bgr);
-//                 }
-//             }
-//         }
-//     }
-// }
+fn draw_rectangle(
+    x1: isize,
+    y1: isize,
+    x2: isize,
+    y2: isize,
+    frame_pt: *mut u32,
+    mode_info: &ModeInfo,
+    bgr: (u8, u8, u8),
+) {
+    if x1 == x2 && y1 == y2 {
+        unsafe {
+            draw_pixel(frame_pt, mode_info, x1 as usize, y1 as usize, bgr);
+        }
+    } else {
+        let xsize = (x1 - x2).abs();
+        let ysize = (y1 - y2).abs();
+        let startx = if x1 < x2 { x1 } else { x2 };
+        let starty = if y1 < y2 { y1 } else { y2 };
+        for x in startx..(startx + xsize) {
+            for y in starty..(starty + ysize) {
+                unsafe {
+                    draw_pixel(frame_pt, mode_info, x as usize, y as usize, bgr);
+                }
+            }
+        }
+    }
+}
 
 fn draw_soul(
     frame_pt: *mut u32,
     mode_info: &ModeInfo,
-    centerx: usize,
-    centery: usize,
+    centerx: isize,
+    centery: isize,
     bgr: (u8, u8, u8),
 ) {
     let heart_offsets = [
@@ -209,48 +209,67 @@ fn main() -> Status {
 
     let mut player = Player::new(320, 240);
 
+    let target = TARGET;
+
     loop {
         // Poll once per frame. Prefixes and held keys survive between frames.
         keyboard.poll();
 
         player.player_update(&keyboard);
 
+        let touching = player.overlaps(&TARGET);
+        let target_color = if touching {
+            (0, 0, 255) // Red in your BGR format
+        } else {
+            (255, 255, 255) // White
+        };
+
+        draw_rectangle(
+            target.left,
+            target.top,
+            target.right,
+            target.bottom,
+            frender_pt,
+            &mode_info,
+            target_color,
+        );
+
         reset_canvas(frender_pt, (0, 0, 0));
 
         draw_soul(frender_pt, &mode_info, player.x, player.y, (0, 255, 0));
 
         draw_line(
-            (player.x - player.hitbox_left) as isize,
-            (player.y - player.hitbox_top) as isize,
-            (player.x + player.hitbox_right) as isize,
-            (player.y - player.hitbox_top) as isize,
+            player.x - player.hitbox_left,
+            player.y - player.hitbox_top,
+            player.x + player.hitbox_right,
+            player.y - player.hitbox_top,
             (0, 0, 255),
             frender_pt,
             &mode_info,
         );
         draw_line(
-            (player.x - player.hitbox_left) as isize,
-            (player.y + player.hitbox_bottom) as isize,
-            (player.x + player.hitbox_right) as isize,
-            (player.y + player.hitbox_bottom) as isize,
+            player.x - player.hitbox_left,
+            player.y + player.hitbox_bottom,
+            player.x + player.hitbox_right,
+            player.y + player.hitbox_bottom,
             (0, 0, 255),
             frender_pt,
             &mode_info,
         );
         draw_line(
-            (player.x - player.hitbox_left) as isize,
-            (player.y - player.hitbox_top) as isize,
-            (player.x - player.hitbox_left) as isize,
-            (player.y + player.hitbox_bottom) as isize,
+            player.x - player.hitbox_left,
+            player.y - player.hitbox_top,
+            player.x - player.hitbox_left,
+            player.y + player.hitbox_bottom,
             (0, 0, 255),
             frender_pt,
             &mode_info,
         );
         draw_line(
-            (player.x + player.hitbox_right) as isize,
-            (player.y - player.hitbox_top) as isize,
-            (player.x + player.hitbox_right) as isize,
-            (player.y + player.hitbox_bottom) as isize,
+            player.x + player.hitbox_right,
+            player.y - player.hitbox_top,
+            player.x + player.hitbox_right,
+            player.y + player.hitbox_bottom,
             (0, 0, 255),
             frender_pt,
             &mode_info,
