@@ -233,7 +233,7 @@ fn main() -> Status {
             target.bottom,
             frender_pt,
             &mode_info,
-            (255, 102, 29),
+            (255, 183, 0),
         );
 
         draw_soul(frender_pt, &mode_info, player.x, player.y, soul_color);
