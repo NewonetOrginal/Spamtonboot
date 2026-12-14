@@ -210,7 +210,7 @@ fn main() -> Status {
     };
 
     let mut player = Player::new(320, 240);
-    let mut target = Target::new(TARGET, -2, 0);
+    let mut target = Target::new(TARGET, -1, 0);
 
     let mut hp = player.hitpoints;
 
