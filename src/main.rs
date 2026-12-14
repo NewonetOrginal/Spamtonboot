@@ -250,8 +250,8 @@ fn main() -> Status {
 
         draw_line(248, 296, 392, 296, (0, 255, 255), frender_pt, &mode_info);
         draw_line(248, 308, 392, 308, (0, 255, 255), frender_pt, &mode_info);
-        draw_line(248, 296, 392, 296, (0, 255, 255), frender_pt, &mode_info);
-        draw_line(248, 296, 392, 296, (0, 255, 255), frender_pt, &mode_info);
+        draw_line(248, 296, 248, 308, (0, 255, 255), frender_pt, &mode_info);
+        draw_line(392, 296, 392, 308, (0, 255, 255), frender_pt, &mode_info);
 
         draw_soul(frender_pt, &mode_info, player.x, player.y, soul_color);
 
