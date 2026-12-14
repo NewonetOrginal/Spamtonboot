@@ -248,6 +248,16 @@ fn main() -> Status {
             (255, 183, 0),
         );
 
+        draw_rectangle(
+            248,
+            296,
+            (248 + 6 * hp) as isize,
+            308,
+            frender_pt,
+            &mode_info,
+            (0, 255, 255),
+        );
+
         draw_line(248, 296, 392, 296, (0, 255, 255), frender_pt, &mode_info);
         draw_line(248, 308, 392, 308, (0, 255, 255), frender_pt, &mode_info);
         draw_line(248, 296, 248, 308, (0, 255, 255), frender_pt, &mode_info);

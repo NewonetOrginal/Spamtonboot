@@ -58,7 +58,7 @@ impl Player {
             hitbox_right: 5,
             hitbox_bottom: 5,
             hitbox_top: 5,
-            hitpoints: 92,
+            hitpoints: 24,
         }
     }
 
