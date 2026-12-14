@@ -9,6 +9,7 @@ pub struct Player {
     pub hitbox_right: isize,
     pub hitbox_bottom: isize,
     pub hitbox_top: isize,
+    pub hitpoints: usize,
 }
 
 pub struct Rect {
@@ -57,6 +58,7 @@ impl Player {
             hitbox_right: 5,
             hitbox_bottom: 5,
             hitbox_top: 5,
+            hitpoints: 92,
         }
     }
 

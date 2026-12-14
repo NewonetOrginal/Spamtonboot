@@ -209,7 +209,10 @@ fn main() -> Status {
 
     let mut player = Player::new(320, 240);
 
+    let mut hp = player.hitpoints;
+
     let target = TARGET;
+    let mut was_touching = false;
 
     loop {
         // Poll once per frame. Prefixes and held keys survive between frames.
@@ -224,8 +227,17 @@ fn main() -> Status {
             (255, 255, 255) // White
         };
 
+        hp = if touching && !was_touching {
+            hp.saturating_sub(1)
+        } else {
+            hp
+        };
+
+        was_touching = touching;
+
         reset_canvas(frender_pt, (0, 0, 0));
 
+        // draw primitive pipis
         draw_rectangle(
             target.left,
             target.top,
@@ -238,6 +250,7 @@ fn main() -> Status {
 
         draw_soul(frender_pt, &mode_info, player.x, player.y, soul_color);
 
+        // draw arena
         draw_line(
             player.x - player.hitbox_left,
             player.y - player.hitbox_top,
