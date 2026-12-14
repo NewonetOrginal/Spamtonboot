@@ -8,7 +8,7 @@ mod ps2_claim;
 use battle::{Player, TARGET};
 use core::panic::PanicInfo;
 use core::time::Duration;
-use keyboard::{KEY_A, KEY_D, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_S, KEY_UP, KEY_W, Ps2Kbd};
+use keyboard::Ps2Kbd;
 use uefi::boot;
 use uefi::prelude::*;
 use uefi::proto::console::gop::GraphicsOutput;
@@ -248,6 +248,7 @@ fn main() -> Status {
             (255, 183, 0),
         );
 
+        // Healtbar filling
         draw_rectangle(
             248,
             296,
@@ -258,6 +259,7 @@ fn main() -> Status {
             (0, 255, 255),
         );
 
+        // Healthbar outline
         draw_line(248, 296, 392, 296, (0, 255, 255), frender_pt, &mode_info);
         draw_line(248, 308, 392, 308, (0, 255, 255), frender_pt, &mode_info);
         draw_line(248, 296, 248, 308, (0, 255, 255), frender_pt, &mode_info);
@@ -265,7 +267,7 @@ fn main() -> Status {
 
         draw_soul(frender_pt, &mode_info, player.x, player.y, soul_color);
 
-        // draw arena
+        // draw Player hitbox
         draw_line(
             player.x - player.hitbox_left,
             player.y - player.hitbox_top,
@@ -309,29 +311,9 @@ fn main() -> Status {
         draw_line(392, 282, 248, 282, (255, 255, 255), frender_pt, &mode_info);
         draw_line(392, 282, 392, 138, (255, 255, 255), frender_pt, &mode_info);
 
-        // draw_soul(frender_pt, &mode_info, player.x, player.y, (0, 0, 255));
-
         render(fbf_pt);
 
-        //     while let Ok(Some(key)) = txt_in.read_key() {
-        //         match key {
-        //             Key::Printable(c) => {
-        //                 if c == char16!('w') || c == char16!('W') {
-        //                     y = y.saturating_sub(1);
-        //                 }
-        //                 if c == char16!('a') || c == char16!('A') {
-        //                     x = x.saturating_sub(1);
-        //                 }
-        //                 if c == char16!('s') || c == char16!('S') {
-        //                     y += 1;
-        //                 }
-        //                 if c == char16!('d') || c == char16!('D') {
-        //                     x += 1;
-        //                 }
-        //             }
-        //             Key::Special(_) => {}
-        //         }
-        //     }
+        // WARNING DIE
         if hp == 0 {
             return Status::SUCCESS;
         };
