@@ -19,6 +19,12 @@ pub struct Rect {
     pub top: isize,
 }
 
+pub struct Target {
+    pub rect: Rect,
+    vx: isize,
+    vy: isize,
+}
+
 impl Rect {
     fn overlaps(&self, other: &Self) -> bool {
         self.left < other.right
@@ -108,5 +114,17 @@ impl Player {
                 self.y = next_y;
             }
         }
+    }
+}
+
+impl Target {
+    pub fn new(rect: Rect, vx: isize, vy: isize) -> Self {
+        Self { rect, vx, vy }
+    }
+    pub fn position_update(&mut self) {
+        self.rect.left += self.vx;
+        self.rect.right += self.vx;
+        self.rect.top += self.vy;
+        self.rect.bottom += self.vy;
     }
 }

@@ -14,6 +14,8 @@ use uefi::prelude::*;
 use uefi::proto::console::gop::GraphicsOutput;
 use uefi::proto::console::gop::ModeInfo;
 
+use crate::battle::Target;
+
 static mut FRENDER: [u32; 640 * 480] = [0; 640 * 480]; // TODO rewrite to use heap allo later if implemented or use spin::Mutex
 
 fn render(fbf_pt: *mut u32) {
@@ -208,10 +210,10 @@ fn main() -> Status {
     };
 
     let mut player = Player::new(320, 240);
+    let mut target = Target::new(TARGET, -2, 0);
 
     let mut hp = player.hitpoints;
 
-    let target = TARGET;
     let mut was_touching = false;
 
     loop {
@@ -219,6 +221,7 @@ fn main() -> Status {
         keyboard.poll();
 
         player.player_update(&keyboard);
+        target.position_update();
 
         let touching = player.overlaps(&TARGET);
         let soul_color = if touching {
@@ -239,10 +242,10 @@ fn main() -> Status {
 
         // draw primitive pipis
         draw_rectangle(
-            target.left,
-            target.top,
-            target.right,
-            target.bottom,
+            target.rect.left,
+            target.rect.top,
+            target.rect.right,
+            target.rect.bottom,
             frender_pt,
             &mode_info,
             (255, 183, 0),
