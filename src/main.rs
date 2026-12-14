@@ -223,7 +223,7 @@ fn main() -> Status {
         player.player_update(&keyboard);
         target.position_update();
 
-        let touching = player.overlaps(&TARGET);
+        let touching = player.overlaps(&target.rect);
         let soul_color = if touching {
             (0, 0, 255) // in BGR format
         } else {
